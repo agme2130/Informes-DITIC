@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Informe DITIC — Septiembre 2025 (Interactivo)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root{--bg:#f6f8fb;--card:#ffffff;--accent:#0b5ed7}
+    body{background:var(--bg);font-family:Inter,system-ui,Arial,Helvetica,sans-serif;color:#222}
+    .kpi{padding:1rem;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.9),rgba(250,250,250,0.9));box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+    .small-muted{font-size:0.85rem;color:#6b7280}
+    .card-ghost{background:transparent;border:none}
+    .filter-chip{cursor:pointer}
+    .logo{height:42px}
+    footer{font-size:0.85rem;color:#6b7280}
+    @media (max-width:767px){.desktop-hide{display:none}} 
+  </style>
+</head>
+<body>
+  <nav class="navbar navbar-expand-lg bg-white shadow-sm mb-4">
+    <div class="container-fluid">
+      <a class="navbar-brand d-flex align-items-center" href="#">
+        <img class="logo me-2" src="data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Crect width='40' height='40' rx='6' fill='%230b5ed7'/%3E%3Ctext x='50%25' y='56%25' font-size='18' font-family='Arial,Helvetica' fill='%23fff' text-anchor='middle' dominant-baseline='middle'%3ED%3C/text%3E%3C/svg%3E" alt="logo">
+        <div>
+          <div style="font-weight:600">Informe mensual — DITIC</div>
+          <div class="small-muted">Septiembre 2025 — Versión interactiva</div>
+        </div>
+      </a>
+      <div class="ms-auto d-flex gap-2">
+        <button id="printBtn" class="btn btn-outline-secondary">Imprimir / Exportar PDF</button>
+        <button id="downloadBtn" class="btn btn-primary">Descargar HTML</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Top KPIs -->
+    <section class="row g-3 mb-3">
+      <div class="col-12 col-md-3">
+        <div class="kpi">
+          <div class="d-flex justify-content-between align-items-start">
+            <div>
+              <div class="small-muted">Tickets recibidos (mes)</div>
+              <div style="font-size:1.6rem;font-weight:700" id="kpi-tickets">756</div>
+            </div>
+            <div class="text-end small-muted">Soporte Nivel 1</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="kpi">
+          <div class="small-muted">Llamadas salientes (6060)</div>
+          <div style="font-size:1.6rem;font-weight:700">1065</div>
+          <div class="small-muted">Seguimiento a tickets</div>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="kpi">
+          <div class="small-muted">Paquetes bloqueados (Firewall)</div>
+          <div style="font-size:1.2rem;font-weight:700">3,605,684,400</div>
+          <div class="small-muted">CheckPoint</div>
+        </div>
+      </div>
+      <div class="col-12 col-md-3">
+        <div class="kpi">
+          <div class="small-muted">Usuarios MFA (tokens)</div>
+          <div style="font-size:1.6rem;font-weight:700">537</div>
+          <div class="small-muted">494 activos • 43 pendientes</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Charts and controls -->
+    <section class="row g-3 mb-4">
+      <div class="col-12 col-lg-7">
+        <div class="card p-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <h5 class="mb-0">Avance de proyectos (por departamento)</h5>
+            <div class="small-muted">Interáctivo: haga clic en leyenda para filtrar</div>
+          </div>
+          <canvas id="projectsChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-5">
+        <div class="card p-3 mb-3">
+          <h6>Remediación de vulnerabilidades</h6>
+          <div class="small-muted mb-2">Resumen por nivel</div>
+          <canvas id="vulnChart" height="180"></canvas>
+          <div class="mt-2 small-muted">Críticas: 65 • Altas: 84 • Mitigadas: 28</div>
+        </div>
+
+        <div class="card p-3">
+          <h6>Top 5 Incidencias</h6>
+          <ul id="topIncidencias" class="list-group list-group-flush">
+            <!-- populated by JS -->
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Table with filters -->
+    <section class="row mb-5">
+      <div class="col-12">
+        <div class="card p-3">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+              <h5 class="mb-0">Resumen de proyectos (extracto)</h5>
+              <div class="small-muted">Estado y % avance — datos extraídos del informe.</div>
+            </div>
+            <div>
+              <label class="small-muted me-2">Filtrar por departamento:</label>
+              <select id="deptFilter" class="form-select form-select-sm" style="width:220px;display:inline-block">
+                <option value="all">Todos</option>
+                <option value="Infraestructura">Infraestructura</option>
+                <option value="Produccion">Producción y Negocio</option>
+                <option value="Planeacion">Planeación y Seguridad</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="table table-striped" id="projectsTable">
+              <thead class="table-light"><tr><th>Proyecto</th><th>Departamento</th><th>Fase</th><th>% Avance</th></tr></thead>
+              <tbody>
+                <!-- rows populated in JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="row mb-5">
+      <div class="col-12 col-md-6">
+        <div class="card p-3">
+          <h6>Tiempo efectivo de atención (por departamento)</h6>
+          <canvas id="timeChart" height="220"></canvas>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="card p-3">
+          <h6>Mapa rápido de entregables</h6>
+          <p class="small-muted">En el informe original hay enlaces a los entregables alojados en el repositorio empresarial. Aquí puedes enlazarlos o integrarlos si los compartes.</p>
+          <div class="d-grid gap-2">
+            <button class="btn btn-outline-primary" id="attachDeliverables">Vincular entregables (subir)</button>
+            <button class="btn btn-outline-secondary" id="openRepo">Abrir repositorio (placeholder)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mb-5">Documento interactivo generado a partir del Informe Ejecutivo mensual. Fuente: Informe de labores DITIC — septiembre 2025. </footer>
+  </main>
+
+  <script>
+    // --- Datos cargados desde el documento (extracción manual) ---
+    const dataSummary = {
+      ticketsReceived: 756,
+      outgoingCalls: 1065,
+      firewallBlocked: 3605684400,
+      mfa: { total: 537, active: 494, pending: 43 },
+      projects: [
+        {name:'Internet para telecomunicac.', dept:'Infraestructura', phase:'Ejecución', progress:65},
+        {name:'Mantenimiento red Z1', dept:'Infraestructura', phase:'Ejecución', progress:98},
+        {name:'Quipux - seguimiento trámites', dept:'Produccion', phase:'Cierre', progress:100},
+        {name:'Migración SGP a web', dept:'Produccion', phase:'Puesta en Producción', progress:80},
+        {name:'Implementación PETI', dept:'Planeacion', phase:'Precontractual', progress:3},
+        {name:'Gemelos digitales (22 estaciones)', dept:'Infraestructura', phase:'Desarrollo', progress:50}
+      ],
+      vulnerabilities: {critical:65, high:84, mitigated:28, accepted:5}
+    };
+
+    document.getElementById('kpi-tickets').innerText = dataSummary.ticketsReceived;
+
+    // Populate top incidences (sample from document)
+    const top = ['Accesos a servicios web', 'Problemas de autenticación', 'Incidentes de red', 'Solicitudes de acceso', 'Errores en sistema Quipux'];
+    const list = document.getElementById('topIncidencias');
+    top.forEach(t => {
+      const li = document.createElement('li'); li.className='list-group-item'; li.innerHTML = `<strong>${t}</strong><div class='small-muted'>ver detalle</div>`; list.appendChild(li);
+    });
+
+    // Projects table
+    function renderProjects(filter='all'){
+      const tbody = document.querySelector('#projectsTable tbody'); tbody.innerHTML='';
+      dataSummary.projects.filter(p => filter==='all' ? true : (filter==='Infraestructura' ? p.dept==='Infraestructura' : filter==='Produccion' ? p.dept==='Produccion' : p.dept==='Planeacion')).forEach(p =>{
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${p.name}</td><td>${p.dept}</td><td>${p.phase}</td><td>${p.progress}%</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+    renderProjects();
+    document.getElementById('deptFilter').addEventListener('change', e=> renderProjects(e.target.value));
+
+    // Projects Chart
+    const ctx = document.getElementById('projectsChart').getContext('2d');
+    const labels = dataSummary.projects.map(p=>p.name);
+    const data = dataSummary.projects.map(p=>p.progress);
+    const projectsChart = new Chart(ctx, {
+      type: 'bar',
+      data: { labels, datasets:[{label:'% Avance', data, borderRadius:6, maxBarThickness:40}]},
+      options:{responsive:true,plugins:{legend:{display:false},tooltip:{mode:'index'}},scales:{y:{beginAtZero:true,max:100}}}
+    });
+
+    // Vulnerabilities chart
+    const vctx = document.getElementById('vulnChart').getContext('2d');
+    new Chart(vctx, {type:'doughnut',data:{labels:['Críticas','Altas','Mitigadas'],datasets:[{data:[dataSummary.vulnerabilities.critical,dataSummary.vulnerabilities.high,dataSummary.vulnerabilities.mitigated]}]}});
+
+    // Time effective chart (mock values extracted from doc visuals)
+    const tctx = document.getElementById('timeChart').getContext('2d');
+    new Chart(tctx,{type:'horizontalBar' in Chart.layouts? 'bar':'bar', data:{labels:['Infraestructura','Planeación','Producción'], datasets:[{label:'Minutos promedio',data:[120,95,140]}]}, options:{indexAxis:'y',scales:{x:{beginAtZero:true}}}});
+
+    // Download HTML
+    document.getElementById('downloadBtn').addEventListener('click', ()=>{
+      const blob = new Blob([document.documentElement.outerHTML],{type:'text/html'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'Informe_DITIC_Sept_2025_interactivo.html'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+    });
+
+    // Print handler
+    document.getElementById('printBtn').addEventListener('click', ()=> window.print());
+
+    // Placeholder actions
+    document.getElementById('attachDeliverables').addEventListener('click', ()=> alert('Funcionalidad para subir/vincular entregables: opcional. Puedo integrarla si me compartes los enlaces o archivos.'));
+    document.getElementById('openRepo').addEventListener('click', ()=> alert('Abrir repositorio: agrega URL del repositorio para conectar.'));
+
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
